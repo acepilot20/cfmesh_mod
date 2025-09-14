@@ -1,0 +1,24 @@
+#if defined(__GNUC__)
+#   if defined(darwinIntel64)
+        OMP_FLAGS =
+#   else
+        OMP_FLAGS = -DUSE_OMP -fopenmp
+#   endif
+#else
+   OMP_FLAGS =
+#endif
+
+
+
+EXE_INC = \
+    $(OMP_FLAGS) \
+    -I$(LIB_SRC)/triSurface/lnInclude \
+    -I$(LIB_SRC)/edgeMesh/lnInclude \
+    -I$(LIB_SRC)/meshTools/lnInclude
+    
+    
+    # NEW: Feature refinement includes
+    -I$(LIB_SRC)/mesh/autoMesh/utilities/smoothers/geometry/featureRefinement \
+    -I$(LIB_SRC)/mesh/autoMesh/utilities/smoothers/geometry/meshOptimizer/featureAwareOptimizer \
+    -I$(LIB_SRC)/mesh/autoMesh/utilities/helperFunctions/featureRefinementConfig \
+    -I$(LIB_SRC)/mesh/autoMesh/utilities/polyMeshGenChecks/featureRefinementQuality
