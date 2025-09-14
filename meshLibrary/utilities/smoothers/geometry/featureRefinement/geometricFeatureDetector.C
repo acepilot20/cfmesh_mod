@@ -139,26 +139,51 @@ void geometricFeatureDetector::detectHighCurvatureRegions()
 
 void geometricFeatureDetector::classifyFeatureImportance()
 {
-    featureImportanceLevels_.setSize(featureEdges_.size(), 1);
-    
-    if (featureCurvatures_.empty())
-        return;
-        
-    scalar maxCurvature = max(featureCurvatures_);
-    scalar minCurvature = min(featureCurvatures_);
-    scalar range = maxCurvature - minCurvature;
-    
-    if (range < SMALL)
+    if (featureEdges_.empty())
     {
-        featureImportanceLevels_ = 1;
+        featureImportanceLevels_.clear();
         return;
     }
-    
-    forAll(featureCurvatures_, i)
+
+    featureImportanceLevels_.setSize(featureEdges_.size());
+
+    // Calculate edge lengths
+    scalarField edgeLengths(featureEdges_.size());
+    const pointField& points = surface_.points();
+    forAll(featureEdges_, i)
     {
-        scalar normalizedCurvature = (featureCurvatures_[i] - minCurvature) / range;
-        featureImportanceLevels_[i] = 
-            min(maxFeatureLevels_, label(normalizedCurvature * maxFeatureLevels_) + 1);
+        edgeLengths[i] = mag(points[featureEdges_[i].end()] - points[featureEdges_[i].start()]);
+    }
+
+    // Normalize edge lengths
+    scalarField normLengths(edgeLengths);
+    scalar maxLength = max(normLengths);
+    if (maxLength > SMALL)
+    {
+        normLengths /= maxLength;
+    }
+
+    // Normalize curvatures
+    scalarField normCurvatures(featureCurvatures_);
+    scalar maxCurvature = max(normCurvatures);
+    if (maxCurvature > SMALL)
+    {
+        normCurvatures /= maxCurvature;
+    }
+
+    // Calculate importance score
+    const scalar w_length = 0.5;
+    const scalar w_curvature = 0.5;
+    scalarField importanceScores(featureEdges_.size());
+    forAll(featureEdges_, i)
+    {
+        importanceScores[i] = w_length * normLengths[i] + w_curvature * normCurvatures[i];
+    }
+
+    // Scale to labelList
+    forAll(importanceScores, i)
+    {
+        featureImportanceLevels_[i] = min(maxFeatureLevels_, label(importanceScores[i] * maxFeatureLevels_) + 1);
     }
 }
 

@@ -90,6 +90,9 @@ namespace Foam
 		featureEdges_ = detector.featureEdges();
 		featureCurvatures_ = detector.featureCurvatures();
 		featureDirections_ = detector.featureDirections();
+				featureImportanceLevels_(),
+		maxFeatureLevels_(3)
+	{
 	}
 
 	void cartesianMeshGenerator::createEnhancedCartesianMesh()
@@ -371,7 +374,14 @@ namespace Foam
 		enableFeatureRefinement_(false),
 		featureEdges_(),
 		featureCurvatures_(),
-		featureDirections_()
+		featureDirections_(),
+		curvatureThreshold_(0.1),
+				minAlignment_(0.7),
+				minImportance_(0.4),
+				maxDistanceFactor_(0.5),
+		featureImportanceLevels_()
+	{
+	{
 	{
 		if (true)
 		{
@@ -381,8 +391,13 @@ namespace Foam
 		// Check if feature refinement is enabled
 		if (meshDict_.found("featureRefinement"))
 		{
-			enableFeatureRefinement_ =
-				readBool(meshDict_.subDict("featureRefinement").lookup("enabled"));
+			const dictionary& featureDict = meshDict_.subDict("featureRefinement");
+			enableFeatureRefinement_ = readBool(featureDict.lookup("enabled"));
+			featureDict.readIfPresent("curvatureThreshold", curvatureThreshold_);
+			featureDict.readIfPresent("minAlignment", minAlignment_);
+			featureDict.readIfPresent("minImportance", minImportance_);
+			featureDict.readIfPresent("maxDistanceFactor", maxDistanceFactor_);
+			featureDict.readIfPresent("maxFeatureLevels", maxFeatureLevels_);
 		}
 
 		fileName surfaceFile = meshDict_.lookup("surfaceFile");
@@ -450,13 +465,75 @@ namespace Foam
 	}
 
 	// Helper function to get feature-aligned cells
-	labelList cartesianMeshGenerator::getFeatureAlignedCells() const
-	{
-		// Implementation would identify cells that were refined
-		// due to feature intersection and should be protected
-		// during topological cleaning
-		labelList protectedCells;
-		// ... logic to identify feature-aligned cells
+labelList cartesianMeshGenerator::getFeatureAlignedCells() const
+{
+    labelList protectedCells;
+    if (!enableFeatureRefinement_)
+    {
+        return protectedCells;
+    }
+
+    intersectionAnalyzer analyzer(mesh_, *octreePtr_);
+
+    // Thresholds to be read from meshDict, with defaults
+    scalar alignmentThreshold = 0.8; // Placeholder
+    scalar importanceThreshold = 0.5; // Placeholder
+
+    // 1. Iterate through all cells
+    for (label cellI = 0; cellI < mesh_.nCells(); ++cellI)
+    {
+        const polyCell& cell = mesh_.cells()[cellI];
+        const boundingBox cellBox(mesh_.points(), cell.points(mesh_.faces()));
+
+        bool cellAdded = false;
+
+        // 2. Iterate through all features (edges)
+        for (label edgeI = 0; edgeI < featureEdges_.size(); ++edgeI)
+        {
+            if (cellAdded) break;
+
+            const edge& e = featureEdges_[edgeI];
+            const point& p1 = mesh_.points()[e.start()];
+            const point& p2 = mesh_.points()[e.end()];
+
+            if (cellBox.intersects(p1) || cellBox.intersects(p2) || cellBox.intersects(edge(p1, p2).bbox()))
+            {
+                intersectionGeometry intersection = analyzer.analyzeCellIntersections(cellI);
+
+                bool passesCriteria = false;
+
+                // Curvature criterion
+                if (featureCurvatures_[edgeI] > curvatureThreshold_)
+                {
+                    passesCriteria = true;
+                }
+
+                // Alignment criterion
+                if (!passesCriteria && intersection.alignmentQuality > alignmentThreshold)
+                {
+                    passesCriteria = true;
+                }
+
+                // Prioritization criterion (placeholder)
+                // Assuming featureImportanceLevels_ is available and populated.
+                // if (passesCriteria && featureImportanceLevels_[edgeI] > importanceThreshold)
+                if (passesCriteria) // Placeholder logic
+                {
+                    protectedCells.append(cellI);
+                    cellAdded = true;
+                }
+            }
+        }
+    }
+
+    return protectedCells;
+}
+
+	// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace Foam
+
+// ************************************************************************* //entify feature-aligned cells
 		return protectedCells;
 	}
 
@@ -464,4 +541,8 @@ namespace Foam
 
 } // End namespace Foam
 
-// ************************************************************************* //
+// ************************************************************************* //*********************************************************************** //* * //
+
+} // End namespace Foam
+
+// ************************************************************************* //*********************************************************************** //**************************************************** //

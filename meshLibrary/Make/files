@@ -473,14 +473,12 @@ utilities/smoothers/geometry/featureRefinement/geometricFeatureDetector.C
 utilities/smoothers/geometry/featureRefinement/dynamicPolyhedralRefiner.C
 utilities/smoothers/geometry/featureRefinement/hybridTransitionHandler.C
 utilities/smoothers/geometry/featureRefinement/anisotropicMetricRefiner.C
-utilities/smoothers/geometry/featureRefinement/intersectionAnalyzer.C
-
-# Feature-aware optimizer (in meshOptimizer subdirectory)
-utilities/smoothers/geometry/meshOptimizer/featureAwareOptimizer/featureAwareOptimizer.C
+utilities/smoothers/geometry/featureRefinement/intersectionGeometry.C
+utilities/smoothers/geometry/featureRefinement/featureAwareOptimizer.C
 
 # Helper functions
 utilities/helperFunctions/featureRefinementConfig/featureRefinementConfig.C
-utilities/polyMeshGenChecks/featureRefinementQuality/featureRefinementQuality.C
+utilities/helperFunctions/featureRefinementQuality/featureREfinementQuality.C
 
 
 LIB = $(FOAM_USER_LIBBIN)/libmeshLibrary
